@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#0b0b13"><meta name="description" content="Orbit — your academic command center for attendance, deadlines and everything in between.">
+<link rel="icon" href="icon.png" type="image/svg+xml"><link rel="stylesheet" href="styles.css"><title>Orbit — Academic command center</title>
+</head><body>
+<div class="app">
+<aside class="sidebar">
+ <div class="brand"><img src="icon.png" alt="" class="brand-icon"><div><strong>orbit<span class="brand-point">.</span></strong></div></div>
+ <div class="side-caption">WORKSPACE</div>
+ <nav class="nav" id="sideNav" aria-label="Main navigation">
+  <button data-act="nav" data-v="dashboard"><span class="nav-icon">⌂</span> Home</button>
+  <button data-act="nav" data-v="attendance"><span class="nav-icon">◉</span> Attendance</button>
+  <button data-act="nav" data-v="assignments"><span class="nav-icon">▤</span> Assignments</button>
+  <button data-act="nav" data-v="timetable"><span class="nav-icon">▦</span> Timetable</button>
+  
+ </nav>
+ <div class="sidebar-bottom"><button class="settings-link" data-act="nav" data-v="settings"><span class="nav-icon">⚙</span> Settings <span class="settings-chevron">↗</span></button>
+ <div class="sync-panel"><span class="sdot"></span><span id="syncText">Saved on this device</span></div>
+ <div class="side-credit">Designed for your everyday momentum.<br><b>Made by Auraverse</b></div></div>
+</aside>
+<div class="main-shell"><header class="top"><div><div class="eyebrow" id="todayLabel"></div><h1 id="pageTitle"></h1></div><div class="top-actions"><label class="semester-switcher" for="activeSemester"><span>Semester</span><select id="activeSemester" aria-label="Choose semester"></select></label></div></header>
+<main class="main">
+<section class="view" id="view-dashboard">
+ <div class="hero"><div class="hero-copy"><div class="hero-tag"><span class="hero-dot"></span> YOUR ACADEMIC SPACE</div><h2>Make room for<br><em>what matters.</em></h2><p>Classes, attendance, and deadlines — one calm place to stay ahead.</p><div class="hero-cta"><button class="btn light" data-act="nav" data-v="attendance">Mark attendance <span>↗</span></button><button class="btn hero-secondary" data-act="monthly">Attendance overview ↗</button></div></div><div class="hero-art" aria-hidden="true"><div class="orbit-ring ring-one"></div><div class="orbit-ring ring-two"></div><div class="orbit-ring ring-three"></div><div class="orbit-core orbit-logo"><img src="logo.png" alt="Orbit wordmark"></div><div class="orbit-star s1">✧</div><div class="orbit-star s2">✦</div></div></div>
+ <div id="onboard"></div>
+ <div class="section-line"><div><span class="eyebrow">YOUR PULSE</span><h2>At a glance</h2></div><span class="section-side">This month · live from your records</span></div>
+ <div class="strip" id="stats"></div>
+ <div class="section-line week-section"><div><span class="eyebrow">THE NEXT SEVEN DAYS</span><h2>Your week</h2></div><button class="text-link" data-act="nav" data-v="timetable">Full timetable ↗</button></div>
+ <div id="weekRibbon" class="week-ribbon"></div>
+ <div class="dashboard-grid">
+  <article class="card today-card"><div class="head"><div><span class="eyebrow">TODAY'S PLAN</span><h2>Today's classes</h2></div><button class="text-link" data-act="nav" data-v="attendance">Open log ↗</button></div><div class="list" id="todayList"></div></article>
+  <article class="card deadlines-card"><div class="head"><div><span class="eyebrow">ON YOUR RADAR</span><h2>Upcoming deadlines</h2></div><button class="text-link" data-act="nav" data-v="assignments">View all ↗</button></div><div class="list" id="deadlineList"></div></article>
+  <article class="card"><div class="head"><div><span class="eyebrow">KEEP YOUR BUFFER</span><h2>Subjects this month</h2></div><button class="text-link" data-act="monthly">See breakdown ↗</button></div><div class="list" id="subjectOverview"></div></article>
+  <article class="card"><div class="head"><div><span class="eyebrow">NEXT UP</span><h2>Coming up</h2></div></div><div class="list" id="upcomingList"></div></article>
+ </div>
+</section>
+<section class="view" id="view-attendance">
+ <div class="page-intro"><p>Each hour counts. Keep a clean record of your classes and know where you stand.</p><button class="btn primary" data-act="markall">✓ Mark eligible hours present</button></div>
+ <div class="tabs" role="tablist" aria-label="Attendance views"><button data-act="tab" data-t="daily" class="on" role="tab" aria-selected="true">Daily attendance</button><button data-act="tab" data-t="monthly" role="tab" aria-selected="false">Monthly breakdown</button></div>
+ <div id="tab-daily"><div class="card"><div class="head"><h2>Attendance register</h2><span class="eyebrow">P · A · OD · OFF</span></div><div class="toolbar"><input id="attDate" type="date" aria-label="Attendance date"><select id="attSubject" aria-label="Filter by subject"></select></div><div id="saturdaySchedule" class="saturday-schedule" hidden></div><div class="list" id="attList"></div></div></div>
+ <div id="tab-monthly" hidden><div class="toolbar monthly-toolbar"><input id="monthPick" type="month" aria-label="Month"><select id="trendSub" aria-label="Trend subject"></select><label class="period-control"><span>Trend range</span><select id="trendRange" aria-label="Trend date range"><option value="month">Selected month</option><option value="semester">Entire semester</option></select></label></div><div id="monthly"></div></div>
+</section>
+<section class="view" id="view-assignments"><div class="page-intro"><p>A clearer view of what needs doing, what is due soon, and what you've finished.</p></div><div class="card"><div class="head"><h2>All assignments</h2><span class="eyebrow">PLAN · TRACK · SUBMIT</span></div><div class="toolbar"><input id="taskSearch" placeholder="Search your work…" aria-label="Search assignments"><select id="taskFilter" aria-label="Status filter"><option value="all">All statuses</option><option value="pending">Pending</option><option value="overdue">Overdue</option><option value="submitted">Submitted</option></select><select id="taskSubject" aria-label="Subject filter"></select></div><div class="list" id="taskList"></div></div></section>
+<section class="view" id="view-timetable"><div class="page-intro"><p>Build a repeatable routine. Each scheduled hour becomes an attendance entry.</p><button class="btn primary" data-act="add-class">＋ Add class</button></div><div class="card"><div class="head"><h2>Weekly schedule</h2><span class="eyebrow">MONDAY — SUNDAY</span></div><div class="week" id="weekGrid"></div></div><div class="card spaced-card"><div class="head"><h2>Manage recurring classes</h2></div><div class="list" id="classList"></div></div></section>
+<section class="view" id="view-settings">
+ <div class="settings-intro"><div><span class="eyebrow">MAKE ORBIT YOURS</span><h2>Workspace settings</h2><p class="muted">Organize semesters independently. Your subjects, classes, attendance and assignments belong to the selected semester.</p></div></div>
+ <div class="settings-columns">
+  <div class="settings-column">
+   <article class="card academic-card"><div class="head"><div><span class="eyebrow">ACADEMIC CALENDAR</span><h2>Semester manager</h2></div><button class="btn" data-act="new-sem">＋ New semester</button></div>
+    <label class="fld">Semester name<input id="semName" maxlength="60" placeholder="e.g. M.Des · Semester 2"></label>
+    <div class="fgrid calendar-fields"><label>Semester start<input id="semStart" type="date"></label><label>Semester end<input id="semEnd" type="date"></label><label class="full">Holidays (YYYY-MM-DD, one per line)<textarea id="semHol" rows="2" placeholder="2027-01-26"></textarea></label></div>
+    <div class="actions"><button class="btn primary" data-act="save-sem">Save semester details</button></div>
+    <div class="head inner-head"><h3>Saved semesters</h3><span class="eyebrow">SWITCH ANYTIME</span></div><div id="semesterList" class="semester-list"></div>
+   </article>
+   <article class="card attendance-preferences"><div class="head"><div><span class="eyebrow">ATTENDANCE PREFERENCES</span><h2>Attendance target</h2></div></div><p class="muted">Set the minimum attendance target for the selected semester. This updates statuses, forecasts, and the trend reference line.</p><div class="target-options" role="group" aria-label="Attendance target"><button type="button" data-act="set-target" data-target="75" aria-pressed="false">75%</button><button type="button" data-act="set-target" data-target="85" aria-pressed="true">85%</button></div><p class="muted" id="targetDescription"></p></article><article class="card" id="cloudCard"></article>
+  </div>
+  <div class="settings-column">
+   <article class="card"><div class="head"><div><span class="eyebrow">PERSONALIZE</span><h2>Your workspace</h2></div></div><label class="fld">Your name<input id="studentName" autocomplete="name" placeholder="Used in your greeting"></label><div class="actions"><button class="btn primary" data-act="save-name">Save name</button></div><div class="head inner-head"><h2>Subjects <span class="subject-count" id="subjectCount"></span></h2><button class="btn" data-act="add-sub">＋ Add subject</button></div><div class="list" id="subjectList"></div></article>
+   <article class="card"><div class="head"><div><span class="eyebrow">YOUR DATA, YOURS</span><h2>Backup & restore</h2></div></div><p class="muted">The backup includes every saved semester. Export before making big changes.</p><div class="actions"><button class="btn primary" data-act="export">↓ Export all semesters</button><button class="btn" data-act="import">↑ Import backup</button><input type="file" id="importFile" accept=".json,application/json" hidden></div></article>
+  </div>
+ </div>
+</section>
+</main><footer class="footer"><span>Orbit • Keep your semester in motion.</span><span>Made with care by Auraverse</span></footer></div></div>
+<nav class="mnav" id="mobNav" aria-label="Mobile navigation"><button data-act="nav" data-v="dashboard"><span>⌂</span>Home</button><button data-act="nav" data-v="attendance"><span>◉</span>Attendance</button><button data-act="nav" data-v="assignments"><span>▤</span>Tasks</button><button data-act="nav" data-v="timetable"><span>▦</span>Schedule</button><button data-act="nav" data-v="settings"><span>⚙</span>Settings</button></nav>
+<div class="orbit-picker" id="orbitPicker" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<dialog id="satDialog" aria-labelledby="satTitle"><div class="head"><div><span class="eyebrow">SPECIAL SATURDAY CLASS</span><h2 id="satTitle">Choose a weekday timetable</h2><p class="muted" id="satDateLabel"></p></div><button class="btn" type="button" data-act="sat-close" aria-label="Close">✕</button></div><p class="muted" id="satDialogHelp"></p><label class="sat-field">Timetable to follow<select id="satWeekday"><option value="" disabled selected>Select a weekday</option><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Regular Saturday timetable</option><option value="off">No classes this Saturday</option></select></label><p class="muted sat-hint">The selected timetable is applied only to this Saturday. Attendance records count toward the currently selected semester.</p><div class="actions"><button class="btn" type="button" data-act="sat-close">Cancel</button><button class="btn primary" type="button" data-act="sat-save">Apply timetable</button></div></dialog><dialog id="modal"><form id="modalForm"><div class="head"><div><h2 id="mTitle"></h2><p class="muted" id="mDesc"></p></div><button class="btn" type="button" data-act="close" aria-label="Close">✕</button></div><div class="fgrid" id="mFields"></div><div class="actions"><button class="btn" type="button" data-act="close">Cancel</button><button class="btn primary" type="submit">Save</button></div></form></dialog>
+<dialog id="wizard"><div class="wizard-banner"><img src="icon.png" alt=""/><div><span class="eyebrow">WELCOME TO ORBIT</span><h2>Your data, your cloud.</h2><p>Connect your own Supabase project to sync Orbit across devices. Or skip and use Orbit locally — no account required.</p></div></div><div class="head"><h3>Set up cloud synchronization</h3><button class="btn" data-act="w-close" aria-label="Close">✕</button></div><ol class="steps"><li><b>Create your free project</b> at <a href="https://supabase.com/dashboard/projects" target="_blank" rel="noopener noreferrer">Supabase</a>.</li><li><b>Create Orbit's table.</b> Open Supabase SQL Editor, copy the SQL below and run it. <button class="btn" data-act="w-copy">Copy SQL</button><pre id="sqlText"></pre></li><li><b>Check email authentication</b> under Authentication → Sign In / Providers. Keep email confirmation enabled for security. Website origin: <code id="siteUrl"></code>.</li><li><b>Connect your account.</b> Use only the public anon/publishable key, never a secret/service_role key.<div class="fgrid wizard-fields"><label class="full">Project URL<input id="wUrl" placeholder="https://project.supabase.co" autocomplete="off"></label><label class="full">Public key<input id="wKey" autocomplete="off" spellcheck="false"></label><label>Email<input id="wEmail" type="email" autocomplete="email" placeholder="you@example.com"></label><label>Password<input id="wPassword" type="password" autocomplete="current-password" placeholder="At least 6 characters"></label></div></li></ol><p class="err" id="wErr" role="alert"></p><div class="actions"><button class="btn" data-act="w-skip">Use locally for now</button><button class="btn" data-act="w-signup">Create account</button><button class="btn primary" data-act="w-test">Sign in & connect</button></div></dialog>
+<script src="app.js"></script><script src="cloud.js"></script>
+</body></html>
