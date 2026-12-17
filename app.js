@@ -128,8 +128,9 @@ function renderAttendance(){const date=$('#attDate').value||today();$('#attDate'
  const mo=$('#monthPick').value||today().slice(0,7);$('#monthPick').value=mo;const all=totals(null,mo);
  const range=$('#trendRange').value||'month';
  const monthTotal=totals(null,mo),semesterTotal=totals();
- $('#monthly').innerHTML=`<div class="monthly-summary"><div class="monthly-metric"><span class="muted">${at(mo+'-01').toLocaleDateString(undefined,{month:'long',year:'numeric'})} attendance</span><strong class="${pctClass(monthTotal.pct)}">${monthTotal.pct===null?'—':monthTotal.pct.toFixed(1)+'%'}</strong><span class="muted">${monthTotal.attended}/${monthTotal.conducted} hours recorded</span></div><div class="monthly-metric"><span class="muted">Semester attendance</span><strong class="${pctClass(semesterTotal.pct)}">${semesterTotal.pct===null?'—':semesterTotal.pct.toFixed(1)+'%'}</strong><span class="muted">${semesterTotal.attended}/${semesterTotal.conducted} hours recorded</span></div><div class="monthly-metric"><span class="muted">Your target</span><strong>${attendanceTarget()}%</strong><span class="muted">Change in Settings</span></div></div><div class="card trend-card"><div class="head"><div><span class="eyebrow">ATTENDANCE ANALYTICS</span><h2>Attendance trend</h2></div><span class="muted">${range==='month'?'Selected month':'Full semester'}</span></div>${trend($('#trendSub').value,range==='month'?mo:null)}<p class="muted trend-caption">Cumulative attendance within the selected range · Dashed line = ${attendanceTarget()}% target</p></div><div class="card subject-breakdown"><div class="head"><h2>By subject</h2><span class="muted">Monthly record · semester outlook</span></div><div class="subject-breakdown-list">${state.subjects.length?state.subjects.map(s=>{const x=totals(s.id,mo),y=totals(s.id);
-  return`<div class="subject-breakdown-item"><div class="sline"><strong>${esc(s.name)}</strong><span class="${pctClass(x.pct)}">${x.pct===null?'—':x.pct.toFixed(1)+'%'}</span></div><div class="progress"><span style="width:${x.pct||0}%;background:${color(s.id)}"></span></div><span class="muted">${x.attended}/${x.conducted} attended this month · semester ${y.pct===null?'—':y.pct.toFixed(1)+'%'}</span><p class="muted">${skipInfo(s.id)}</p></div>`}).join(''):empty('Add subjects in Settings first.')}</div></div>`}
+ const hoursLeft=remaining(mo);
+ $('#monthly').innerHTML=`<div class="monthly-summary"><div class="monthly-metric"><span class="muted">${at(mo+'-01').toLocaleDateString(undefined,{month:'long',year:'numeric'})} attendance</span><strong class="${pctClass(monthTotal.pct)}">${monthTotal.pct===null?'—':monthTotal.pct.toFixed(1)+'%'}</strong><span class="muted">${monthTotal.attended}/${monthTotal.conducted} hours recorded</span></div><div class="monthly-metric"><span class="muted">Semester attendance</span><strong class="${pctClass(semesterTotal.pct)}">${semesterTotal.pct===null?'—':semesterTotal.pct.toFixed(1)+'%'}</strong><span class="muted">${semesterTotal.attended}/${semesterTotal.conducted} hours recorded</span></div><div class="monthly-metric"><span class="muted">Your target</span><strong>${attendanceTarget()}%</strong><span class="muted">Change in Settings</span></div></div><div class="card trend-card"><div class="head"><div><span class="eyebrow">ATTENDANCE ANALYTICS</span><h2>Attendance trend</h2></div><span class="muted">${range==='month'?'Selected month':'Full semester'}</span></div>${trend($('#trendSub').value,range==='month'?mo:null)}<p class="muted trend-caption">Cumulative attendance within the selected range · Dashed line = ${attendanceTarget()}% target</p></div><div class="card subject-breakdown"><div class="head"><h2>By subject</h2><span class="muted">Monthly attendance & skip limits</span></div><div class="subject-breakdown-list">${state.subjects.length?state.subjects.map(s=>{const x=totals(s.id,mo),y=totals(s.id);
+  return`<div class="subject-breakdown-item"><div class="sline"><strong>${esc(s.name)}</strong><span class="${pctClass(x.pct)}">${x.pct===null?'—':x.pct.toFixed(1)+'%'}</span></div><div class="progress"><span style="width:${x.pct||0}%;background:${color(s.id)}"></span></div><span class="muted">${x.attended}/${x.conducted} attended this month · semester ${y.pct===null?'—':y.pct.toFixed(1)+'%'}</span><p class="muted">${skipInfo(x,hoursLeft.get(s.id)||0)}</p></div>`}).join(''):empty('Add subjects in Settings first.')}</div></div>`}
 
 function renderAssignments(){const q=$('#taskSearch').value.toLowerCase(),f=$('#taskFilter').value,sb=$('#taskSubject').value;
  const a=state.assignments.filter(t=>(!q||(t.title+' '+(t.description||'')).toLowerCase().includes(q))&&(!sb||t.subjectId===sb)&&(f==='all'||f===tstatus(t))).sort((x,y)=>x.due.localeCompare(y.due));
@@ -174,8 +175,26 @@ const ACT={
  'save-name':()=>{state.studentName=$('#studentName').value.trim();save();toast('Name saved')},
  export:()=>{persistActiveSemester();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));a.download='orbit-backup-'+today()+'.json';a.click();URL.revokeObjectURL(a.href);toast('Backup exported')},
  import:()=>$('#importFile').click()};
-function remaining(sid){const sm=state.semester;if(!sm.end)return null;let n=0;for(let d=today(),i=0;d<=sm.end&&i<400;d=plus(d,1),i++)for(const s of sessionsFor(d))if(s.subjectId===sid&&!state.attendance[s.key])n++;return n}
-function skipInfo(sid){const y=totals(sid),r=remaining(sid);if(r===null)return'Set semester dates in Settings to see how many hours you can skip.';if(!r)return'No scheduled hours left.';if(!y.conducted)return`Forecast: ${r} scheduled hours remaining; no attendance history yet.`;const m=Math.floor(y.attended+r-attendanceTarget()/100*(y.conducted+r)+1e-9);return m<0?`Target not reachable on the current schedule. Attending all ${r} remaining hours gives about ${((y.attended+r)/(y.conducted+r)*100).toFixed(1)}%.`:`Based on your current timetable, you can miss up to ${Math.min(m,r)} of ${r} remaining hours and still reach ${attendanceTarget()}% overall. Actual class changes and unscheduled Saturdays may affect this.`}
+function remaining(month){
+ const counts=new Map(),now=new Date(),date=iso(now),time=now.toTimeString().slice(0,5);
+ for(let d=month+'-01';d.startsWith(month+'-');d=plus(d,1)){
+  if(d<date)continue;
+  for(const s of sessionsFor(d)){
+   if(state.attendance[s.key]||(d===date&&s.start<time))continue;
+   counts.set(s.subjectId,(counts.get(s.subjectId)||0)+1);
+  }
+ }
+ return counts;
+}
+function skipInfo({attended,conducted},left){
+ if(!left)return 'No scheduled hours left this month.';
+ const target=attendanceTarget();
+ // Use integer percentages so an exact target is counted consistently.
+ const safe=Math.min(left,Math.max(0,Math.floor(100*attended/target)-conducted));
+ const limit=Math.min(left,attended+left-Math.ceil(target*(conducted+left)/100));
+ if(limit<0)return '0 hours to skip. Even attending all '+left+' remaining hours falls short of '+target+'% this month.';
+ return '<strong>Safe to skip now: '+safe+' h</strong> · '+left+' h left this month.<br>To finish at or above '+target+'%, you can miss up to '+limit+' h total if you attend the rest.';
+}
 function trend(sid,month=null){
  const keys=Object.keys(state.attendance).filter(k=>{const subject=subjectOfKey(k);return subject&&(!sid||subject===sid)&&(!month||k.slice(0,7)===month)&&['present','absent'].includes(state.attendance[k])}).sort();
  if(!keys.length)return empty('No recorded attendance for this period. Choose another month or the entire semester.');
