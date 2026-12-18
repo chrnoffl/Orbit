@@ -129,7 +129,7 @@ function renderAttendance(){const date=$('#attDate').value||today();$('#attDate'
  const range=$('#trendRange').value||'month';
  const monthTotal=totals(null,mo),semesterTotal=totals();
  const hoursLeft=remaining(mo);
- $('#monthly').innerHTML=`<div class="monthly-summary"><div class="monthly-metric" style="flex-flow:row wrap;align-items:center;gap:14px"><div style="display:flex;flex-direction:column;gap:6px;flex:1.25 1 148px;min-width:0"><span class="muted">${at(mo+'-01').toLocaleDateString(undefined,{month:'long',year:'numeric'})} attendance</span><strong class="${pctClass(monthTotal.pct)}">${monthTotal.pct===null?'—':monthTotal.pct.toFixed(1)+'%'}</strong><span class="muted">${monthTotal.attended}/${monthTotal.conducted} hours recorded</span></div>${leavePanel(mo,monthTotal,hoursLeft)}</div><div class="monthly-metric"><span class="muted">Semester attendance</span><strong class="${pctClass(semesterTotal.pct)}">${semesterTotal.pct===null?'—':semesterTotal.pct.toFixed(1)+'%'}</strong><span class="muted">${semesterTotal.attended}/${semesterTotal.conducted} hours recorded</span></div><div class="monthly-metric"><span class="muted">Your target</span><strong>${attendanceTarget()}%</strong><span class="muted">Change in Settings</span></div></div><div class="card trend-card"><div class="head"><div><span class="eyebrow">ATTENDANCE ANALYTICS</span><h2>Attendance trend</h2></div><span class="muted">${range==='month'?'Selected month':'Full semester'}</span></div>${trend($('#trendSub').value,range==='month'?mo:null)}<p class="muted trend-caption">Cumulative attendance within the selected range · Dashed line = ${attendanceTarget()}% target</p></div><div class="card subject-breakdown"><div class="head"><h2>By subject</h2><span class="muted">Monthly attendance & skip limits</span></div><div class="subject-breakdown-list">${state.subjects.length?state.subjects.map(s=>{const x=totals(s.id,mo),y=totals(s.id);
+ $('#monthly').innerHTML=`<div class="monthly-summary"><div class="monthly-metric" style="flex-flow:row wrap;align-items:center;gap:14px"><div style="display:flex;flex-direction:column;gap:6px;flex:1.25 1 148px;min-width:0"><span class="muted">${at(mo+'-01').toLocaleDateString(undefined,{month:'long',year:'numeric'})} attendance</span><strong class="${pctClass(monthTotal.pct)}">${monthTotal.pct===null?'—':monthTotal.pct.toFixed(1)+'%'}</strong><span class="muted">${monthTotal.attended}/${monthTotal.conducted} hours recorded</span></div>${leavePanel(mo,monthTotal)}</div><div class="monthly-metric"><span class="muted">Semester attendance</span><strong class="${pctClass(semesterTotal.pct)}">${semesterTotal.pct===null?'—':semesterTotal.pct.toFixed(1)+'%'}</strong><span class="muted">${semesterTotal.attended}/${semesterTotal.conducted} hours recorded</span></div><div class="monthly-metric"><span class="muted">Your target</span><strong>${attendanceTarget()}%</strong><span class="muted">Change in Settings</span></div></div><div class="card trend-card"><div class="head"><div><span class="eyebrow">ATTENDANCE ANALYTICS</span><h2>Attendance trend</h2></div><span class="muted">${range==='month'?'Selected month':'Full semester'}</span></div>${trend($('#trendSub').value,range==='month'?mo:null)}<p class="muted trend-caption">Cumulative attendance within the selected range · Dashed line = ${attendanceTarget()}% target</p></div><div class="card subject-breakdown"><div class="head"><h2>By subject</h2><span class="muted">Monthly attendance & skip limits</span></div><div class="subject-breakdown-list">${state.subjects.length?state.subjects.map(s=>{const x=totals(s.id,mo),y=totals(s.id);
   return`<div class="subject-breakdown-item"><div class="sline"><strong>${esc(s.name)}</strong><span class="${pctClass(x.pct)}">${x.pct===null?'—':x.pct.toFixed(1)+'%'}</span></div><div class="progress"><span style="width:${x.pct||0}%;background:${color(s.id)}"></span></div><span class="muted">${x.attended}/${x.conducted} attended this month · semester ${y.pct===null?'—':y.pct.toFixed(1)+'%'}</span><p class="muted">${skipInfo(x,hoursLeft.get(s.id)||0)}</p></div>`}).join(''):empty('Add subjects in Settings first.')}</div></div>`}
 
 function renderAssignments(){const q=$('#taskSearch').value.toLowerCase(),f=$('#taskFilter').value,sb=$('#taskSubject').value;
@@ -186,35 +186,56 @@ function remaining(month){
  }
  return counts;
 }
-function leavePlan(month,overall,remainingHours){
+function wholeClasses(month){
+ const now=new Date(),date=iso(now),time=now.toTimeString().slice(0,5),bySubject=new Map();
+ for(let d=month+'-01';d.startsWith(month+'-');d=plus(d,1)){
+  if(d<date)continue;
+  // Each timetable entry on each date is indivisible, even if recorded hourly.
+  const groups=new Map();
+  for(const slot of sessionsFor(d)){
+   if(!groups.has(slot.id))groups.set(slot.id,[]);
+   groups.get(slot.id).push(slot);
+  }
+  for(const slots of groups.values()){
+   const {subjectId,start}=slots[0];
+   if((d===date&&start<=time)||slots.some(s=>state.attendance[s.key]))continue;
+   if(!bySubject.has(subjectId))bySubject.set(subjectId,[]);
+   bySubject.get(subjectId).push({date:d,start,hours:slots.length});
+  }
+ }
+ return bySubject;
+}
+function leavePlan(month,overall,classes){
  const allowance=({attended,conducted},pct)=>Math.max(0,Math.floor(100*attended/pct)-conducted);
  const budget=allowance(overall,85);
- const rows=state.subjects.map(({id,name})=>{
-  const record=totals(id,month);
-  const cap=Math.min(remainingHours.get(id)||0,allowance(record,75),allowance(totals(id),75));
-  return {name,...record,cap,hours:0};
- });
- // Allocate each hour once, favouring the strongest resulting monthly percentage.
- let hours=0;
- while(hours<budget){
-  let best=null,score=0;
-  for(const row of rows){
-   if(row.hours>=row.cap)continue;
-   const next=row.attended/(row.conducted+row.hours+1);
-   if(next>score){best=row;score=next}
+ const plans=new Map([[0,[]]]);
+ for(const {id,name} of state.subjects){
+  if(!classes.has(id))continue;
+  const cap=Math.min(budget,allowance(totals(id,month),75),allowance(totals(id),75));
+  // Keep one feasible set for each reachable total, using each class only once.
+  const options=new Map([[0,[]]]);
+  for(const block of classes.get(id)){
+   for(const [n,chosen] of [...options]){
+    const sum=n+block.hours;
+    if(sum<=cap&&!options.has(sum))options.set(sum,[...chosen,{...block,name}]);
+   }
   }
-  if(!best)break;
-  best.hours++;
-  hours++;
+  for(const [used,chosen] of [...plans]){
+   for(const [n,blocks] of options){
+    if(used+n<=budget&&!plans.has(used+n))plans.set(used+n,[...chosen,...blocks]);
+   }
+  }
  }
- return {hours,split:rows.filter(row=>row.hours)};
+ const hours=Math.max(...plans.keys());
+ return {hours,split:plans.get(hours).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start))};
 }
-function leavePanel(month,overall,remainingHours){
- const {hours,split}=leavePlan(month,overall,remainingHours);
- const detail=split.map(row=>`<div style="display:flex;gap:6px;justify-content:space-between"><span>${esc(row.name)}</span><b style="white-space:nowrap">${row.hours} h</b></div>`).join('');
- const reason=!overall.conducted?'No attendance recorded':!remainingHours.size?'No upcoming hours':'No safe hours available';
+function leavePanel(month,overall){
+ const classes=wholeClasses(month);
+ const {hours,split}=leavePlan(month,overall,classes);
+ const detail=split.map(row=>`<div style="margin-top:4px"><b>${esc(row.name)} · ${row.hours} h</b><br><span class="muted">${at(row.date).toLocaleDateString(undefined,{day:'numeric',month:'short'})} · ${esc(row.start)}</span></div>`).join('');
+ const reason=!overall.conducted?'No attendance recorded':!classes.size?'No full classes left':'No full class fits the limits';
  return `<div style="flex:1 1 130px;min-width:0;overflow-wrap:anywhere;font-size:12px;line-height:1.5">
- <span class="muted">Leave available now</span>
+ <span class="muted">Leave available · full classes</span>
  <div><strong class="${hours?'green':''}">${hours} h</strong></div>
  ${detail||reason}
  <div class="muted">85% monthly · 75% per subject</div></div>`;
